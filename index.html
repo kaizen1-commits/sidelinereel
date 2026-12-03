@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SidelineReel Tagging Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped sports app, calm and trustworthy — the stakes are kids' privacy.
+   IDEA: a coach's sideline clipboard: only the calls the camera wasn't sure about.
+   PICTURE: the live app itself, with drawn game frames where a jersey number is half hidden.
+   COLOUR and TYPE: turf green field, chalk white surfaces, one coral team colour; Barlow Condensed scoreboard lettering + Barlow.
+   LAYOUT: header band with steps, app in the main column, a "why this screen" rail beside it that stacks below on narrow screens. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5f1,#0d1612);--card:light-dark(#ffffff,#16221c);--ink:light-dark(#14211a,#e8efe9);--mute:light-dark(#5b6b61,#9aaba0);
+--line:light-dark(#dfe6df,#26362d);--turf:#0f3d2e;--turf2:#145238;--coral:#ff5a3c;--coralSoft:light-dark(#ffe9e4,#3a1e18);
+--ok:light-dark(#1d7a4a,#5fd391);--okSoft:light-dark(#e3f4ea,#16321f);--hold:light-dark(#9a5b00,#ffc266);--holdSoft:light-dark(#fff2dc,#3a2a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,select{font:inherit;font-size:16px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.top{background:var(--turf);color:#fff;padding:20px max(5vw,16px) 0;background-image:repeating-linear-gradient(90deg,transparent 0 80px,rgba(255,255,255,.03) 80px 160px)}
+.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.brand h1{font-size:34px;font-weight:800}
+.brand p{margin:2px 0 0;color:#cfe3d7;font-size:15px}
+.reset{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:8px 14px;min-height:44px}
+.teams{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.teams button{background:rgba(255,255,255,.08);color:#e3efe7;border:1px solid rgba(255,255,255,.22);border-radius:99px;padding:8px 14px;min-height:44px;display:flex;align-items:center;gap:8px}
+.teams button[aria-pressed=true]{background:#fff;color:var(--turf);border-color:#fff;font-weight:600}
+.teams .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.src{font-size:14px;color:var(--mute);margin:8px 0 0}
+.tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto}
+.tabs a{flex:none;color:#d6e8dd;text-decoration:none;padding:12px 16px;border-radius:12px 12px 0 0;font-weight:600;display:flex;align-items:center;gap:8px;min-height:44px}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tabs .n{font-size:13px;background:var(--coral);color:#fff;border-radius:99px;padding:1px 8px}
+.tabs .n.z{background:#2d6b4f}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;max-width:1240px;margin:0 auto;padding:28px max(5vw,16px) 56px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.head h2{font-size:clamp(28px,4vw,40px)}
+.head p{color:var(--mute);margin:6px 0 0}
+.banner{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:14px;font-weight:600;white-space:nowrap}
+.chip.warn{background:var(--coralSoft);color:var(--coral)}
+.chip.hold{background:var(--holdSoft);color:var(--hold)}
+.chip.ok{background:var(--okSoft);color:var(--ok)}
+.q{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:18px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.q,.toast{animation:none!important;transition:none!important}}
+@media(max-width:600px){.q{grid-template-columns:minmax(0,1fr)}}
+.thumb svg{width:100%;height:auto;display:block;border-radius:10px}
+.meta{margin:0;color:var(--mute);font-size:14px}
+.q h3{font-size:28px;margin:4px 0 6px}
+.why{margin:0 0 12px;font-size:15px;color:var(--mute)}
+.why b{color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.pick{background:var(--turf);color:#fff;border:0;border-radius:10px;padding:10px 14px;min-height:44px;font-weight:600}
+.pick.alt{background:var(--card);color:var(--ink);border:2px solid var(--turf)}
+:root[data-theme=dark] .pick.alt,.pick.alt{border-color:light-dark(var(--turf),#5fd391)}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:10px 14px;min-height:44px}
+select{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 12px;min-height:44px}
+.pct{font-weight:700;color:var(--coral)}
+.empty{text-align:center;padding:48px 20px;background:var(--card);border:1px solid var(--line);border-radius:16px}
+.empty h3{font-size:30px;margin-bottom:6px}
+.empty p{color:var(--mute);margin:0 0 16px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.jn{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:9px;background:var(--team,#ff5a3c);color:#fff;font:800 18px "Barlow Condensed",sans-serif}
+.sm{font-size:14px;color:var(--mute)}
+.phone{max-width:390px;margin:18px auto 0;background:var(--card);border:1px solid var(--line);border-radius:28px;padding:18px;box-shadow:0 18px 40px rgba(0,0,0,.12)}
+.ph-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.ph-top h3{font-size:24px}
+.big svg{width:100%;height:auto;display:block;border-radius:14px}
+.share{width:100%;margin:12px 0 4px;background:var(--team,#ff5a3c);color:#fff;border:0;border-radius:12px;min-height:48px;font-weight:700;font-size:17px}
+.clip{display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.clip svg{width:84px;height:auto;border-radius:8px;display:block}
+.clip p{margin:0}
+.nmc{margin-top:6px;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:6px 10px;min-height:36px;font-size:14px}
+.wait{text-align:center;padding:30px 10px}
+.wait h3{font-size:26px;margin:10px 0 6px}
+.wait p{color:var(--mute);margin:0}
+.viewas{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.rail{align-self:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;position:sticky;top:16px}
+@media(max-width:900px){.rail{position:static}}
+.rail h3{font-size:22px;margin-bottom:8px}
+.rail p,.rail li{font-size:15px;color:var(--mute)}
+.rail ul{padding-left:18px;margin:8px 0 0}
+.rail .ac{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.rail .ac b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}
+.foot{font-size:13px;color:var(--mute);margin-top:18px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--turf);color:#fff;padding:12px 18px;border-radius:12px;opacity:0;transition:.25s;max-width:calc(100% - 32px);box-shadow:0 10px 30px rgba(0,0,0,.25);pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9a5c"/><stop offset="1" stop-color="#2a7444"/></linearGradient>
+<filter id="blur"><feGaussianBlur stdDeviation="1.4 0.3"/></filter>
+<linearGradient id="sky" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity=".18"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs></svg>
+
+<header class="top">
+  <div class="brand">
+    <div><h1>SidelineReel</h1><p id="sub"></p></div>
+    <button class="reset" id="reset" type="button">Reset demo</button>
+  </div>
+  <div class="teams" id="teams" role="group" aria-label="Choose a team"></div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+
+<div class="wrap">
+  <main id="app" aria-live="polite"></main>
+  <aside class="rail" id="rail"></aside>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const TEAMS={
+ ridgeline:{label:'Ridgeline Rovers',sport:'Soccer',age:'U10',opp:'Oak Valley',color:'#ff5a3c',
+  src:'From a Ridgeline parent: "My daughter wears 14. Her reel had a different kid wearing 4."',
+  roster:[[1,'Ava Patel'],[4,'Maya Okafor'],[7,'Nora Diaz'],[9,'Emma Walsh'],[11,'Zoe Brooks'],[14,'Lily Chen']],
+  clips:[['Goal','23:10',14,61,4],['Diving save','31:45',1,58,11],['Breakaway','12:20',4,66,14],
+   ['Assist','08:02',7,97],['Goal','18:40',9,95],['Tackle','27:15',14,96],['Save','35:30',11,94],['Long pass','39:05',4,93],['Goal','44:50',1,98]],child:14},
+ brightwater:{label:'Brightwater Hawks',sport:'Lacrosse',age:'U12',opp:'Lakeside',color:'#1e7bd8',
+  src:'From a Brightwater coach: "Twice this season... the jersey numbers were similar, just swapped digits."',
+  roster:[[2,'Owen Price'],[3,'Finn Adams'],[8,'Kai Turner'],[12,'Jack Moreno'],[21,'Leo Grant'],[30,'Max Hill']],
+  clips:[['Goal','14:05',12,63,21],['Ground ball','29:40',21,59,12],['Shot on goal','37:18',3,60,30],
+   ['Assist','06:30',8,96],['Save','11:52',2,97],['Goal','22:47',30,95],['Faceoff win','33:01',12,94],['Takeaway','41:15',21,93],['Clear','46:20',3,92]],child:12},
+ cobblestone:{label:'Cobblestone Cubs',sport:'Little League',age:'Majors',opp:'Pine Ridge',color:'#b8336a',
+  src:'From a Cobblestone parent: "My son is number 1 and the clip in his reel was number 11."',
+  roster:[[1,'Noah Kim'],[5,'Ruby Lane'],[7,'Ivy Moss'],[9,'Theo Grant'],[11,'Eli Foster'],[15,'Gabe Ortiz']],
+  clips:[['Double','2nd inning',1,57,11],['Diving catch','4th inning',15,62,5],['Stolen base','5th inning',11,64,1],
+   ['Strikeout','1st inning',7,97],['Single','3rd inning',9,95],['Catch at 1st','3rd inning',5,96],['Run scored','4th inning',1,94],['Double play','6th inning',15,93]],child:1}
+};
+const seed=k=>TEAMS[k].clips.map(([t,time,guess,conf,alt],i)=>({id:k+i,t,time,guess,conf,alt:alt||null,status:alt?'flagged':'auto',assigned:alt?null:guess,reported:false}));
+let S={};const fresh=()=>{S={};for(const k in TEAMS)S[k]={clips:seed(k),child:TEAMS[k].child}};fresh();
+let team='ridgeline';
+const T=()=>TEAMS[team], C=()=>S[team].clips;
+const name=n=>{const r=T().roster.find(x=>x[0]===n);return r?r[1]:'Unknown'};
+const first=n=>name(n).split(' ')[0];
+const swapOf=(a,b)=>{const x=String(a),y=String(b);return x.length>1&&x!==y&&x.split('').reverse().join('')===y};
+const alike=(a,b)=>{const x=String(a),y=String(b);if(a===b)return false;if(swapOf(a,b))return true;const[s,l]=x.length<y.length?[x,y]:[y,x];return l.length===s.length+1&&(l.startsWith(s)||l.endsWith(s))};
+const pairs=()=>{const ns=T().roster.map(r=>r[0]),out=[];ns.forEach((a,i)=>ns.slice(i+1).forEach(b=>{if(alike(a,b))out.push([a,b])}));return out};
+const lookOf=n=>{const p=pairs().find(([a,b])=>a===n||b===n);return p?(p[0]===n?p[1]:p[0]):null};
+const pending=()=>C().filter(c=>c.status==='flagged');
+const reel=n=>C().filter(c=>c.assigned===n&&(c.status==='auto'||c.status==='confirmed'));
+const held=n=>pending().some(c=>c.guess===n||c.alt===n);
+const $=id=>document.getElementById(id);
+
+function frame(c){
+  const col=T().color, sp=T().sport;
+  const amb=c.status==='flagged'&&c.alt;
+  let num, txtAttr='', blocker='';
+  if(amb&&swapOf(c.guess,c.alt)){num=String(c.guess);txtAttr=' filter="url(#blur)" opacity=".85"'}
+  else if(amb){const g=String(c.guess),a=String(c.alt),[s,l]=g.length<a.length?[g,a]:[a,g];
+    num=l.endsWith(s)?`<tspan opacity=".28">${l[0]}</tspan><tspan>${l.slice(1)}</tspan>`:`<tspan>${l.slice(0,-1)}</tspan><tspan opacity=".28">${l.slice(-1)}</tspan>`;
+    const bx=l.endsWith(s)?58:106;
+    blocker=`<g><ellipse cx="${bx+14}" cy="81" rx="14" ry="3" fill="#000" opacity=".2"/><rect x="${bx+8}" y="64" width="6" height="16" rx="2" fill="#1d2a44"/><rect x="${bx}" y="36" width="28" height="30" rx="7" fill="#1d2a44"/><circle cx="${bx+14}" cy="28" r="7.5" fill="#b07a52"/></g>`}
+  else num=String(c.assigned??c.guess);
+  const ground=sp==='Little League'?'<path d="M0 90 L0 62 Q80 40 160 62 L160 90Z" fill="#c8915a" opacity=".85"/>':'';
+  const prop=sp==='Soccer'?'<circle cx="122" cy="78" r="4.5" fill="#fff"/>'
+    :sp==='Lacrosse'?'<line x1="110" y1="48" x2="132" y2="14" stroke="#e9e2d0" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="134" cy="11" rx="5" ry="7" fill="none" stroke="#e9e2d0" stroke-width="2"/>'
+    :'<line x1="110" y1="44" x2="134" y2="20" stroke="#c99a5b" stroke-width="4" stroke-linecap="round"/><circle cx="140" cy="30" r="3" fill="#fff"/>';
+  const stripes=[0,1,2,3].map(i=>`<rect x="${i*40}" y="0" width="20" height="90" fill="#fff" opacity=".04"/>`).join('');
+  return `<svg viewBox="0 0 160 90" role="img" aria-label="${c.t}, ${c.time}"><rect width="160" height="90" fill="url(#g)"/>${stripes}${ground}<line x1="34" y1="0" x2="34" y2="90" stroke="#fff" stroke-opacity=".5" stroke-width="1.5"/>
+  <ellipse cx="96" cy="81" rx="17" ry="3.5" fill="#000" opacity=".22"/><rect x="88" y="62" width="6" height="18" rx="2" fill="#f4f4f4"/><rect x="98" y="62" width="6" height="18" rx="2" fill="#f4f4f4"/>
+  <rect x="81" y="34" width="30" height="31" rx="7" fill="${col}"/><rect x="81" y="34" width="30" height="8" rx="4" fill="#fff" opacity=".18"/><circle cx="96" cy="25" r="8" fill="#d9a77a"/>
+  <text x="96" y="57" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="17" fill="#fff"${txtAttr}>${num}</text>
+  ${prop}${blocker}<rect width="160" height="90" fill="url(#sky)"/></svg>`;
+}
+
+function header(view){
+  const t=T();
+  document.documentElement.style.setProperty('--team',t.color);
+  $('sub').textContent=`Prototype: confident roster tagging · ${t.label} ${t.age} (${t.sport}) vs ${t.opp}, Saturday`;
+  $('teams').innerHTML=Object.entries(TEAMS).map(([k,v])=>{const p=S[k].clips.filter(c=>c.status==='flagged').length;
+    return `<button type="button" data-team="${k}" aria-pressed="${k===team}"><span class="dot" style="background:${v.color}"></span>${v.label} · ${v.sport}${p?` (${p})`:''}</button>`}).join('');
+  const p=pending().length, h=t.roster.filter(r=>held(r[0])).length;
+  const tb=[['review','1. Coach review',p],['reels','2. Reel status',h],['parent','3. Parent view',null]];
+  $('tabs').innerHTML=tb.map(([k,l,n])=>`<a href="#${k}" ${k===view?'aria-current="page"':''}>${l}${n===null?'':`<span class="n ${n?'':'z'}">${n}</span>`}</a>`).join('');
+}
+
+function review(){
+  const p=pending(), auto=C().filter(c=>c.status==='auto').length;
+  const pr=pairs().map(([a,b])=>`${a} and ${b}`).join(' · ');
+  let h=`<div class="head"><h2>${p.length?`${p.length} clip${p.length>1?'s':''} need${p.length>1?'':'s'} your eyes`:'All clear'}</h2><p>${auto} of ${C().length} clips were matched with high confidence and went straight into reels.</p><p class="src">${T().src}</p></div>
+  <div class="banner"><span class="chip warn">Look-alike numbers on roster</span> ${pr} &nbsp;<span class="sm">Matches between these need 85% confidence or a coach check.</span></div>`;
+  if(!p.length) return h+`<div class="empty"><h3>Every reel is on its way</h3><p>No clip went to a family without a confident match or your confirmation.</p><a class="pick" style="display:inline-flex;align-items:center;text-decoration:none" href="#parent">See what families receive</a></div>`;
+  h+=`<p class="sm" style="margin:0 0 12px">Unreviewed clips leave the reel automatically in <b>23h 40m</b>, and the rest of the reel sends without them.</p>`;
+  return h+p.map(c=>{
+    const opts=[c.guess,c.alt].filter(Boolean);
+    const others=T().roster.filter(r=>!opts.includes(r[0])).map(r=>`<option value="${r[0]}">#${r[0]} ${r[1]}</option>`).join('');
+    const cause=c.alt&&swapOf(c.guess,c.alt)?'Number blurred by motion; the digits could be swapped.':'Jersey partly blocked by another player.';
+    const why=c.reported?`<b>A parent reported:</b> "This isn't my child." It has been hidden from #${c.guess} ${name(c.guess)}'s reel until you decide.`
+      :`${cause} Best guess <b>#${c.guess} ${name(c.guess)}</b> at <span class="pct">${c.conf}%</span>, below the 85% bar for look-alike numbers.`;
+    return `<article class="q"><div class="thumb">${frame(c)}</div><div>
+      <p class="meta">${c.t} · ${c.time} · vs ${T().opp}</p>
+      <h3>${c.alt?`Is this #${c.guess} or #${c.alt}?`:`Is this #${c.guess}?`}</h3>
+      <p class="why">${why}</p>
+      <div class="acts">${opts.map((n,i)=>`<button type="button" class="pick ${i?'alt':''}" data-a="pick" data-id="${c.id}" data-n="${n}">#${n} ${name(n)}</button>`).join('')}
+      <select data-a="other" data-id="${c.id}" aria-label="Someone else"><option value="">Someone else…</option>${others}</select>
+      <button type="button" class="ghost" data-a="remove" data-id="${c.id}">Remove clip</button></div></div></article>`;
+  }).join('');
+}
+
+function reels(){
+  const R=T().roster;
+  const rows=R.map(([n,nm])=>`<tr><td><span class="jn">${n}</span></td><td>${nm}</td><td class="num">${reel(n).length}</td><td>${held(n)?'<span class="chip hold">Held: waiting on coach</span>':'<span class="chip ok">Delivered to family</span>'}</td></tr>`).join('');
+  const hc=R.filter(r=>held(r[0])).length;
+  return `<div class="head"><h2>${hc?`${hc} reel${hc>1?'s':''} on hold`:'All reels delivered'}</h2><p>A reel with any uncertain clip waits. Nobody is notified until it's right.</p></div>
+  <div class="banner"><span class="chip ok">${R.length-hc} delivered</span><span class="chip hold">${hc} held</span>${hc?'<a href="#review" class="sm" style="color:inherit">Review flagged clips →</a>':''}</div>
+  <table><thead><tr><th>#</th><th>Player</th><th style="text-align:right">Clips</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>
+  <p class="foot">Thumbnails always come from a confirmed or high-confidence clip, never a flagged one.</p>`;
+}
+
+function parent(){
+  const ch=S[team].child, f=first(ch);
+  const sel=T().roster.map(([n,nm])=>`<option value="${n}" ${n===ch?'selected':''}>#${n} ${nm}</option>`).join('');
+  let body;
+  if(held(ch)) body=`<div class="wait"><span class="chip hold">Checking</span><h3>${f}'s reel is almost ready</h3><p>Coach is double-checking a clip so only ${f}'s moments are in it. You'll get a notification when it arrives.</p></div>`;
+  else{const cs=reel(ch);
+    body=cs.length?`<div class="big">${frame(cs[0])}</div>
+    <button class="share" type="button" data-a="share">Share ${f}'s reel</button>
+    <p class="sm" style="margin:4px 0 6px">${cs.length} highlight${cs.length>1?'s':''} this week</p>
+    ${cs.map(c=>`<div class="clip">${frame(c)}<div><p><b>${c.t}</b> · ${c.time}</p><button type="button" class="nmc" data-a="flag" data-id="${c.id}">This isn't my child</button></div></div>`).join('')}`
+    :`<div class="wait"><h3>No highlights this week</h3><p>${f} will show up here after the next game.</p></div>`}
+  return `<div class="head"><h2>What the family sees</h2><p>Pick a player to see their family's phone.</p></div>
+  <div class="viewas"><label for="kid" class="sm">Viewing as the family of</label><select id="kid" data-a="kid">${sel}</select></div>
+  <div class="phone"><div class="ph-top"><h3>Week 9 reel</h3><span class="sm">${T().label}</span></div>${body}</div>`;
+}
+
+const notes={
+ review:()=>`<h3>Why this screen</h3><p>The camera can't always tell look-alike numbers apart: a hidden digit (4 vs 14) or swapped digits (12 vs 21). The coach can, in a second. Only uncertain matches come here; everything else flows as before.</p><ul><li>Look-alike pairs are found from the roster automatically.</li><li>Confirm, change, or remove: three choices.</li><li>No reply in 24 hours: flagged clips are dropped, never guessed.</li></ul><div class="ac"><b>Acceptance criteria shown</b><p>Look-alike pairs detected · Coach confirm releases · Change reassigns · Remove drops</p></div>`,
+ reels:()=>`<h3>Why reels wait</h3><p>Sending late is fixable. Sending a child's video to the wrong family isn't. Any reel that might contain the wrong kid is held, and the family isn't notified.</p><div class="ac"><b>Acceptance criteria shown</b><p>Held reels don't send · Reel delivers once the last flag is resolved</p></div>`,
+ parent:()=>`<h3>The last safety net</h3><p>If anything slips through, one tap hides the clip and sends it back to the coach. Try it on any clip in a delivered reel.</p><p>The thumbnail is always a confirmed clip, which also tackles a cause of the 30% of reels nobody opens.</p><div class="ac"><b>Acceptance criteria shown</b><p>Parent flag works instantly · Thumbnail is safe</p></div>`
+};
+
+let tt;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
+function view(){const v=location.hash.slice(1);return ['review','reels','parent'].includes(v)?v:'review'}
+function render(){const v=view();header(v);$('app').innerHTML=v==='review'?review():v==='reels'?reels():parent();$('rail').innerHTML=notes[v]()}
+
+function resolve(id,fn,msg){
+  const before=T().roster.filter(r=>held(r[0])).map(r=>r[0]);
+  const c=C().find(x=>x.id===id); if(!c) return;
+  fn(c);
+  const freed=before.filter(n=>!held(n));
+  render();
+  toast(freed.length?`${msg}. Delivered: ${freed.map(first).join(', ')}'s reel${freed.length>1?'s':''} sent to family`:msg);
+}
+
+$('teams').addEventListener('click',e=>{const b=e.target.closest('button[data-team]');if(!b)return;team=b.dataset.team;render()});
+$('app').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]'); if(!b) return;
+  const a=b.dataset.a, id=b.dataset.id;
+  if(a==='pick'){const n=+b.dataset.n;resolve(id,c=>{c.assigned=n;c.status='confirmed'},`Confirmed as #${n} ${name(n)}`)}
+  if(a==='remove'){resolve(id,c=>{c.assigned=null;c.status='removed'},'Clip removed from every reel')}
+  if(a==='share') toast("The phone's share sheet would open here");
+  if(a==='flag'){const c=C().find(x=>x.id===id);c.guess=c.assigned;c.alt=lookOf(c.assigned);c.assigned=null;c.status='flagged';c.reported=true;render();toast('Hidden from this reel and sent to the coach')}
+});
+$('app').addEventListener('change',e=>{
+  const s=e.target;
+  if(s.dataset.a==='kid'){S[team].child=+s.value;render()}
+  if(s.dataset.a==='other'&&s.value){const n=+s.value;resolve(s.dataset.id,c=>{c.assigned=n;c.status='confirmed'},`Reassigned to #${n} ${name(n)}`)}
+});
+$('reset').addEventListener('click',()=>{fresh();team='ridgeline';location.hash='review';render();toast('Demo reset')});
+window.addEventListener('hashchange',render);
+render();
+}
+</script>
+</body>
+</html>
